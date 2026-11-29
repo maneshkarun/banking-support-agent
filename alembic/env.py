@@ -22,6 +22,8 @@ from app.core.database import Base
 from app.core.config import get_settings
 from app.models import account, customer, transaction
 
+settings = get_settings()
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
@@ -42,12 +44,13 @@ def run_migrations_offline() -> None:
     script output.
 
     """
-    url = config.get_main_option("sqlalchemy.url")
+    # url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        url=settings.database_url,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        # render_as_batch=True,
     )
 
     with context.begin_transaction():
@@ -61,17 +64,24 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
+    connect_args = (
+        {"check_same_thread": False}
+        if settings.database_url.startswith("sqlite")
+        else {}
+    )
+
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+        {"sqlalchemy.url": settings.database_url},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # connect_args = connect_args,
     )
 
     with connectable.connect() as connection:
         context.configure(
             connection=connection, 
             target_metadata=target_metadata,
-            render_as_batch=True
+            # render_as_batch=True
         )
 
         with context.begin_transaction():

@@ -10,23 +10,20 @@ from app.models.transaction import Transaction, TransactionType
 from app.schemas.transaction import TransactionCreate
 from app.services.exceptions import BusinessRuleError, NotFoundError
 
-
+from app.services.account_service import AccountService
+from app.repositories.transaction_repository import TransactionRepository
 class TransactionService:
     """Post transactions and retrieve account transaction history."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, repository: TransactionRepository, account_service: AccountService) -> None:
         """Initialize the service with a database session."""
+        self.repository = repository
+        self.account_service = account_service
 
-        self.session = session
-
-    def create(self, customer_id: int, account_number: str, payload: TransactionCreate) -> Transaction:
+    def create(self, customer_id: int, account_no: str, payload: TransactionCreate) -> Transaction:
         """Atomically post a credit or debit and update the account balance."""
 
-        account = self.session.scalar(
-            select(Account)
-            .where(Account.customer_id == customer_id and Account.account_number == account_number)
-            .with_for_update()
-        )
+        account = self.repository.check_for_account(customer_id, account_no)
         if account is None:
             raise NotFoundError("Account not found")
         if account.status is not AccountStatus.ACTIVE:
@@ -46,25 +43,17 @@ class TransactionService:
             description=payload.description,
             reference=f"TXN-{token_hex(10).upper()}",
         )
-        self.session.add(transaction)
-        self.session.commit()
-        self.session.refresh(transaction)
-        return transaction
+        return self.repository.add_transaction(transaction)
 
     def list_for_account(self, customer_id: int, account_number: str, limit: int, offset: int) -> list[Transaction]:
         """Return reverse-chronological paginated transaction history."""
 
-        account = self.session.scalar(
-            select(Account).where(Account.customer_id == customer_id and Account.account_number == account_number)
-        )
+        account = self.repository.check_for_account(customer_id, account_number)
         if account is None:
             raise NotFoundError("Account not found")
-        statement = (
-            select(Transaction)
-            .where(Transaction.account_id == account.id)
-            .order_by(Transaction.created_at.desc(), Transaction.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(self.session.scalars(statement))
+        return self.repository.list_transactions(
+                    account_id=account.id,
+                    limit=limit,
+                    offset=offset
+                )
 

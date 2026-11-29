@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 
 from app import models  # noqa: F401
 from app.api.routes import router
+from app.api.auth import router as auth_router
 from app.core.config import get_settings
 from app.core.database import Base, engine
 from app.services.exceptions import BusinessRuleError, ConflictError, NotFoundError
@@ -33,6 +34,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(router)
+app.include_router(auth_router)
 
 app.add_middleware(
     CORSMiddleware,

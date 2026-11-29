@@ -11,6 +11,7 @@ class CustomerCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     phone: str | None = Field(default=None, max_length=30)
+    password: str = Field()
 
 
 class CustomerResponse(BaseModel):

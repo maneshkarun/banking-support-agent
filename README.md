@@ -3,6 +3,16 @@
 A small FastAPI application for customer registration, account information, balance checks,
 credits/debits, and transaction history. It uses FastAPI, Pydantic v2, SQLAlchemy 2, and SQLite.
 
+## Engineering learning reviews
+
+Read the [2026-11-13 baseline assessment](docs/reviews/2026-11-13-baseline.md) for
+strengths, current defects, verification results, and backend principles. Use the
+[engineering progress tracker](docs/engineering-progress.md) for the prioritized
+implementation checklist and evidence to compare in future reviews.
+
+The reviewed working tree is midway through a repository/authentication refactor and
+currently has backend startup blockers; see the baseline before following the setup below.
+
 ## Run locally
 
 ```powershell

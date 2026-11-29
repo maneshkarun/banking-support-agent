@@ -12,13 +12,15 @@ from app.services.exceptions import NotFoundError
 
 from typing import List
 
+from app.repositories.account_repository import AccountRepository
+# from app.repositories.customer_repository import CustomerRepository
 class AccountService:
     """Provide account opening, information, and balance operations."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, repository: AccountRepository) -> None:
         """Initialize the service with a database session."""
 
-        self.session = session
+        self.repository = repository
 
     def create(self, customer_id: int, payload: AccountCreate) -> Account:
         """Open an account for an existing customer with a unique number."""
