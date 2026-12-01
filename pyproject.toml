@@ -1,3 +1,31 @@
+[project]
+name = "banking-support-agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "pydantic[email]",
+    "sqlalchemy",
+    "python-jose[cryptography]",
+    "zxcvbn",
+    "alembic",
+    "pydantic-settings",
+    "psycopg[binary]",
+    "uvicorn[standard]",
+    "langchain-openai",
+    "langchain",
+    "langchain-openrouter",
+    "langgraph",
+    "bcrypt>=5.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -5,7 +33,7 @@ pythonpath = ["."]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-exclude = ["agent.py", "venv"]
+exclude = ["venv", ".venv", "alembic"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
