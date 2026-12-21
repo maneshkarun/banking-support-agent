@@ -18,28 +18,28 @@ from fastapi import status, HTTPException
 # oauth_bearer = OAuth2PasswordBearer(tokenUrl="/api/v1/login")
 bearer_scheme = HTTPBearer()
 
-def get_current_user(db: Session, credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
-        token = credentials.credentials
-        payload = decode_token(token)
-        if payload.get("type") != "access":
-            raise HTTPException(
-                            status_code= status.HTTP_400_BAD_REQUEST,
-                            detail="Invalid Token"
-                        )
-        customer = payload.get("sub")
-        if not customer:
-            raise HTTPException(
-                status_code= status.HTTP_400_BAD_REQUEST,
-                detail="Invalid Token"
-            )
-        repository = CustomerRepository(db)
-        customer = repository.get_by_customer_id
-        if not customer:
-            raise HTTPException(
-                            status_code= status.HTTP_400_BAD_REQUEST,
-                            detail="Invalid Token"
-                        )
-        return customer
+def get_current_user(db: Session= Depends(get_db), credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme)):
+    token = credentials.credentials
+    payload = decode_token(token)
+    if payload.get("type") != "access":
+        raise HTTPException(
+                        status_code= status.HTTP_400_BAD_REQUEST,
+                        detail="Invalid Token"
+                    )
+    customer_id = payload.get("sub")
+    if not customer_id:
+        raise HTTPException(
+            status_code= status.HTTP_400_BAD_REQUEST,
+            detail="Invalid Token"
+        )
+    repository = CustomerRepository(db)
+    customer = repository.get_by_customer_id(int(customer_id))
+    if not customer:
+        raise HTTPException(
+                        status_code= status.HTTP_400_BAD_REQUEST,
+                        detail="Invalid Token"
+                    )
+    return customer
 
 def get_customer_service(db: Session=Depends(get_db)) -> CustomerService:
     repository = CustomerRepository(db)

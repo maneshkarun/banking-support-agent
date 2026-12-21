@@ -5,6 +5,8 @@ from typing import Annotated, List, Any
 
 from fastapi import APIRouter, Depends, Query, status
 
+from app.models.customer import Customer
+
 from app.schemas.account import AccountCreate, AccountResponse, BalanceResponse
 from app.schemas.customer import CustomerCreate, CustomerResponse
 from app.schemas.transaction import TransactionCreate, TransactionResponse
@@ -18,6 +20,7 @@ from app.core.dependencies import get_customer_service
 from app.core.dependencies import get_account_service
 from app.core.dependencies import get_transaction_service
 from app.agents.dependencies import get_banking_agent
+from app.core.dependencies import get_current_user
 
 router = APIRouter(prefix="/api/v1")
 # DbSession = Annotated[Session, Depends(get_db)]
@@ -33,12 +36,11 @@ def create_customer(payload: CustomerCreate, service: CustomerServiceDep) -> Cus
 
     return CustomerResponse.model_validate(service.create(payload))
 
-
 @router.get("/me", response_model=CustomerResponse)
-def get_customer(customer_id: int, service: CustomerServiceDep) -> CustomerResponse:
+def get_customer(current_user: Customer = Depends(get_current_user)):
     """Retrieve customer information."""
 
-    return CustomerResponse.model_validate(service.get(customer_id))
+    return CustomerResponse.model_validate(current_user)
 
 @router.get("/me/accounts")
 def get_customer_accounts(customer_id: int, service: AccountServiceDep) -> List[AccountResponse]:
