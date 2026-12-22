@@ -11,7 +11,7 @@ from app.models.account import AccountStatus, AccountType
 class AccountCreate(BaseModel):
     """Fields required to open an account."""
 
-    customer_id: int = Field(gt=0)
+    # customer_id: int = Field(gt=0)
     account_type: AccountType
     currency: str = Field(default="INR", min_length=3, max_length=3, pattern=r"^[A-Z]{3}$")
     opening_balance: Decimal = Field(default=Decimal("0.00"), ge=0, decimal_places=2)

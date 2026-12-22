@@ -13,7 +13,7 @@ settings = get_settings()
 
 SECRET_KEY = settings.jwt_secret_key
 ALGORITHM = settings.jwt_algorithm
-ACCESS_TOKEN_EXPIRY_DAYS = settings.access_token_expiry_minutes
+ACCESS_TOKEN_EXPIRY_MINUTES = settings.access_token_expiry_minutes
 REFRESH_TOKEN_EXPIRY_DAYS = settings.refresh_token_expiry_days
 
 def validate_password(password: str) -> int:
@@ -27,7 +27,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
 
 def create_access_token(customer_id: int) -> str:
-    expiry = datetime.now(timezone.utc) + timedelta(days=ACCESS_TOKEN_EXPIRY_DAYS)
+    expiry = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRY_MINUTES)
     payload ={
         "sub": str(customer_id),
         "type": "access",

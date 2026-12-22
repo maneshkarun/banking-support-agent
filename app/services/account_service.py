@@ -12,6 +12,8 @@ from app.services.exceptions import NotFoundError
 
 from typing import List
 
+from fastapi import HTTPException, status
+
 from app.repositories.account_repository import AccountRepository
 # from app.repositories.customer_repository import CustomerRepository
 class AccountService:
@@ -25,54 +27,40 @@ class AccountService:
     def create(self, customer_id: int, payload: AccountCreate) -> Account:
         """Open an account for an existing customer with a unique number."""
 
-        if self.session.get(Customer, customer_id) is None:
-            raise NotFoundError("Customer not found")
         account = Account(
             account_number=f"AC{token_hex(8).upper()}",
-            customer_id=payload.customer_id,
+            customer_id=customer_id,
             account_type=payload.account_type,
             currency=payload.currency,
             balance=payload.opening_balance,
         )
-        self.session.add(account)
-        self.session.commit()
-        self.session.refresh(account)
-        return account
+        return self.repository.create_account(account)
 
-    def get(self, customer_id: int | str, account_number: str | None = None) -> Account:
+    def get(self, customer_id: int, 
+            account_number: str) -> Account:
         """Return account information by account number."""
 
-        if account_number is None:
-            account = self.session.scalar(
-                select(Account).where(Account.account_number == customer_id)
-            )
-        else:
-            account = self.session.scalar(
-                select(Account).where(
-                    Account.account_number == account_number,
-                    Account.customer_id == customer_id,
-                )
-            )
+        account = self.repository.get_by_account_number(customer_id, account_number)
         if account is None:
             raise NotFoundError("Account not found")
-        return account
-    
-    def get_customer_account(self, customer_id: int) -> List[AccountResponse]:
-        accounts = self.session.scalars(
-            select(Account).where(Account.customer_id == customer_id)
-        ).all()
-        return [
-            AccountResponse.model_validate(account) for account in accounts
-        ]
-    
+        return account  
+       
+    def get_customer_accounts(self, customer: Customer) -> List[Account]:
+        accounts = self.repository.list_by_customer_id(customer_id=customer.id)
+        return accounts
+        
     def get_balance(
-        self, customer_id: int | str, account_number: str | None = None
-    ) -> BalanceResponse:
+        self, customer_id: int, 
+        account_number: str
+                    ) -> BalanceResponse:
         """Return the current ledger balance for an account."""
 
-        account = self.get(customer_id, account_number)
+        account = self.repository.get_by_account_number(customer_id, account_number)
+        
+        if account is None:
+            raise NotFoundError("Account not found")
         return BalanceResponse(
-            account_number=account.account_number,
-            currency=account.currency,
-            balance=account.balance,
+            account_number= account.account_number,
+            currency= account.currency,
+            balance= account.balance
         )

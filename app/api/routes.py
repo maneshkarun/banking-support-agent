@@ -6,6 +6,7 @@ from typing import Annotated, List, Any
 from fastapi import APIRouter, Depends, Query, status
 
 from app.models.customer import Customer
+from app.models.account import Account
 
 from app.schemas.account import AccountCreate, AccountResponse, BalanceResponse
 from app.schemas.customer import CustomerCreate, CustomerResponse
@@ -30,8 +31,10 @@ CustomerServiceDep = Annotated[CustomerService, Depends(get_customer_service)]
 AccountServiceDep = Annotated[AccountService, Depends(get_account_service)]
 TransactionServiceDep = Annotated[TransactionService, Depends(get_transaction_service)]
 
-@router.post("/me", response_model=CustomerResponse, status_code=status.HTTP_201_CREATED)
-def create_customer(payload: CustomerCreate, service: CustomerServiceDep) -> CustomerResponse:
+@router.post("/me", response_model=CustomerResponse, 
+             status_code=status.HTTP_201_CREATED)
+def create_customer(payload: CustomerCreate, 
+                    service: CustomerServiceDep) -> CustomerResponse:
     """Register a new customer."""
 
     return CustomerResponse.model_validate(service.create(payload))
@@ -42,18 +45,25 @@ def get_customer(current_user: Customer = Depends(get_current_user)):
 
     return CustomerResponse.model_validate(current_user)
 
-@router.get("/me/accounts")
-def get_customer_accounts(customer_id: int, service: AccountServiceDep) -> List[AccountResponse]:
+@router.get("/me/accounts",
+            response_model=List[AccountResponse])
+def get_customer_accounts(service: AccountServiceDep, 
+                          current_user: Customer = Depends(get_current_user)
+                          ) -> List[Account]:
     """Gets account no linked to a specific customer"""
-    return service.get_customer_account(customer_id)
+    return service.get_customer_accounts(current_user)
 
 @router.post("/me/accounts", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
-def create_account(customer_id: int, payload: AccountCreate, service: AccountService=Depends(get_account_service)) -> AccountResponse:
+def create_account(payload: AccountCreate,
+                   current_user: Customer = Depends(get_current_user), 
+                   service: AccountService=Depends(get_account_service)
+                   ) -> AccountResponse:
     """Open an account for an existing customer."""
 
-    return AccountResponse.model_validate(service.create(customer_id, payload))
+    return AccountResponse.model_validate(service.create(current_user.id, payload))
 
-@router.get("/me/accounts/{account_number}", response_model=AccountResponse)
+@router.get("/me/accounts/{account_number}", 
+            response_model=AccountResponse)
 def get_account(customer_id: int, account_number: str, service: AccountService=Depends(get_account_service)) -> AccountResponse:
     """Retrieve account information."""
 
@@ -61,7 +71,10 @@ def get_account(customer_id: int, account_number: str, service: AccountService=D
 
 
 @router.get("/me/accounts/{account_number}/balance", response_model=BalanceResponse)
-def get_balance(customer_id: int, account_number: str, service: AccountService=Depends(get_account_service)) -> BalanceResponse:
+def get_balance(customer_id: int, 
+                account_number: str, 
+                service: AccountService=Depends(get_account_service)
+                ) -> BalanceResponse:
     """Retrieve the current account balance."""
 
     return service.get_balance(customer_id, account_number)
